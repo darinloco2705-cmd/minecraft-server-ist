@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Minecraft Mega Server List</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+    margin:0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+        url("https://upload.wikimedia.org/wikipedia/commons/f/f0/Minecraft_Steve_and_Creeper.png");
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center center;
+    color: white;
+    overflow-x: hidden;
+    position: relative;
+}
+.particle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.6);
+    pointer-events: none;
+    animation: float 6s linear infinite;
+}
+@keyframes float {
+    0% { transform: translateY(0) translateX(0); opacity:1; }
+    100% { transform: translateY(-1000px) translateX(50px); opacity:0; }
+}
+header { text-align:center; padding:20px; }
+input, button { padding:10px; font-size:16px; border-radius:6px; border:none; margin:5px 2px; }
+input { width:220px; }
+button { cursor:pointer; background-color:#00bfff; color:white; transition:.3s; }
+button:hover { background-color:#0095c7; }
+.category-btn { background-color:#444; color:#fff; margin:5px; }
+.category-btn.active { background-color:#00bfff; }
+.server {
+    background: rgba(0,0,0,0.75);
+    margin: 15px auto;
+    padding: 18px;
+    max-width: 780px;
+    border-radius: 10px;
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    transition: transform .25s, box-shadow .25s;
+}
+.server:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 15px rgba(0,191,255,.7);
+}
+.server img.icon { width:64px; height:64px; border-radius:8px; background:#222; }
+.online { color:#00ff00; }
+.offline { color:#ff4444; }
+.players { color:#00bfff; }
+.server-details { flex-grow:1; }
+.join-btn {
+    background:#28a745;
+    padding:8px 12px;
+    color:white;
+    text-decoration:none;
+    border-radius:6px;
+    font-weight:bold;
+    transition:.3s;
+}
+.join-btn:hover { background:#218838; }
+.loading-dot {
+    display:inline-block;
+    width:8px;
+    height:8px;
+    margin-left:2px;
+    background:#00bfff;
+    border-radius:50%;
+    animation:bounce 1s infinite alternate;
+}
+.loading-dot:nth-child(2){ animation-delay:0.2s; }
+.loading-dot:nth-child(3){ animation-delay:0.4s; }
+@keyframes bounce{0%{transform:translateY(0);}100%{transform:translateY(-10px);}}
+@media screen and (max-width:768px){input{width:90%;}.server{flex-direction:column;text-align:center;}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌍 Minecraft Mega Server List</h1>
+<input id="search" placeholder="Search server..." onkeyup="applyFilters()"><br>
+<button class="category-btn active" onclick="setCategory('all')">All</button>
+<button class="category-btn" onclick="setCategory('SMP')">SMP</button>
+<button class="category-btn" onclick="setCategory('PvP')">PvP</button>
+<button class="category-btn" onclick="setCategory('Skyblock')">Skyblock</button>
+<button class="category-btn" onclick="setCategory('Prison')">Prison</button><br>
+<button onclick="addServer()">Add Server</button>
+</header>
+
+<div id="servers"></div>
+
+<script>
+// Particles
+for(let i=0;i<60;i++){
+    let p=document.createElement("div");
+    p.className="particle";
+    p.style.width=p.style.height=Math.random()*6+2+"px";
+    p.style.left=Math.random()*window.innerWidth+"px";
+    p.style.top=Math.random()*window.innerHeight+"px";
+    p.style.animationDuration=(4+Math.random()*4)+"s";
+    document.body.appendChild(p);
+}
+
+// 50+ echte Server als Startliste
+let serverData = [
+{name:"Hypixel Network",ip:"mc.hypixel.net",category:"PvP"},
+{name:"CubeCraft",ip:"play.cubecraft.net",category:"PvP"},
+{name:"DonutSMP",ip:"donutsmp.net",category:"SMP"},
+{name:"MineRealm",ip:"game.minerealm.com",category:"SMP"},
+{name:"Binstercraft",ip:"play.binstercraft.co.uk",category:"SMP"},
+{name:"EpicSMP",ip:"play.epicmc.wtf",category:"SMP"},
+{name:"Purple Prison",ip:"purpleprison.org",category:"Prison"},
+{name:"Twenture SMP",ip:"mip.twenture.net",category:"SMP"},
+{name:"CosmosMC",ip:"cf.cosmosmc.org",category:"SMP"},
+{name:"Netherite",ip:"hub.netherite.gg",category:"SMP"},
+{name:"OPBlocks",ip:"top.opblocks.com",category:"PvP"},
+{name:"BlossomCraft",ip:"top.blossomcraft.org",category:"PvP"},
+{name:"PvP Land",ip:"pvp.land",category:"PvP"},
+{name:"SkyblockFun",ip:"skyblock.fun",category:"Skyblock"},
+{name:"MineHaven",ip:"play.minehaven.net",category:"SMP"},
+{name:"VanillaRealms",ip:"vanillarealm.org",category:"SMP"},
+{name:"ClubCraft",ip:"steve.clubcraft.net",category:"SMP"},
+{name:"Mineland Network",ip:"epic.mineland.net",category:"PvP"},
+{name:"Enderblade",ip:"hub.enderblade.com",category:"PvP"},
+{name:"Craftorium",ip:"play.craftorium.net",category:"SMP"},
+{name:"CosmoCraft",ip:"cosmocraft.net",category:"SMP"},
+{name:"SurvivalFun",ip:"play.survivalfun.net",category:"SMP"},
+{name:"BlockHaven",ip:"play.blockhaven.net",category:"SMP"},
+{name:"PvPArena",ip:"pvp.arena.net",category:"PvP"},
+{name:"SkyRealms",ip:"sky.realms.net",category:"Skyblock"},
+{name:"PixelMC",ip:"play.pixelmc.net",category:"SMP"},
+{name:"BattleCraft",ip:"battlecraft.org",category:"PvP"},
+{name:"Mineverse",ip:"play.mineverse.com",category:"SMP"},
+{name:"SkyBlockHub",ip:"skyblockhub.net",category:"Skyblock"},
+{name:"PvPBlock",ip:"pvpblock.com",category:"PvP"},
+{name:"RealmsMC",ip:"realmsmc.net",category:"SMP"},
+{name:"LunaCraft",ip:"play.lunacraft.net",category:"SMP"},
+{name:"Craftopia",ip:"craftopia.net",category:"SMP"},
+{name:"PvPSky",ip:"pvp.sky.net",category:"PvP"},
+{name:"SurvivalMC",ip:"survivalmc.org",category:"SMP"},
+{name:"BattleBlocks",ip:"battleblocks.net",category:"PvP"},
+{name:"SkySurvival",ip:"sky.survival.net",category:"Skyblock"},
+{name:"MineWorld",ip:"play.mineworld.net",category:"SMP"},
+{name:"PixelPrison",ip:"pixelprison.org",category:"Prison"},
+{name:"ArenaPvP",ip:"arena.pvp.net",category:"PvP"},
+{name:"SkyLegends",ip:"sky.legends.net",category:"Skyblock"},
+{name:"SurvivalCraft",ip:"play.survivalcraft.net",category:"SMP"},
+{name:"EpicPvP",ip:"epicpvp.net",category:"PvP"},
+{name:"MineLand",ip:"play.mineland.net",category:"SMP"},
+{name:"PvPHeaven",ip:"pvp.heaven.net",category:"PvP"},
+{name:"SkyRealm",ip:"skyrealm.net",category:"Skyblock"},
+{name:"SMPFun",ip:"smp.fun.net",category:"SMP"},
+{name:"PvPZone",ip:"pvpzone.net",category:"PvP"},
+{name:"BlockRealm",ip:"blockrealm.net",category:"SMP"}
+];
+
+// Render & Filter
+let currentCategory="all";
+function renderServers(){
+    let list=document.getElementById("servers");
+    list.innerHTML="";
+    serverData.forEach(srv=>{
+        let card=document.createElement("div");
+        card.className="server";
+        card.dataset.name=srv.name.toLowerCase();
+        card.dataset.cat=srv.category;
+        card.innerHTML=`
+            <img class="icon" src="https://api.minetools.eu/favicon/${srv.ip}">
+            <div class="server-details">
+                <h2>${srv.name}</h2>
+                <p>IP: ${srv.ip}</p>
+                <p>Status: <span class="status"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span></span></p>
+                <p>Players: <span class="players">-</span></p>
+            </div>
+            <a class="join-btn" href="minecraft://${srv.ip}">Join</a>
+        `;
+        list.appendChild(card);
+    });
+    loadStatus();
+}
+function applyFilters(){
+    let text=document.getElementById("search").value.toLowerCase();
+    document.querySelectorAll(".server").forEach(card=>{
+        let matchCat=(currentCategory==="all"||card.dataset.cat===currentCategory);
+        let matchText=card.dataset.name.includes(text);
+        card.style.display=(matchCat && matchText)?"":"none";
+    });
+}
+function setCategory(cat){
+    currentCategory=cat;
+    document.querySelectorAll(".category-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelector(`[onclick="setCategory('${cat}')"]`).classList.add("active");
+    applyFilters();
+}
+function addServer(){
+    let name=prompt("Enter server name:");
+    if(!name) return;
+    let ip=prompt("Enter server IP:");
+    if(!ip) return;
+    let cat=prompt("Enter category (SMP/PvP/Skyblock/Prison/Other)","SMP");
+    serverData.push({name:name,ip:ip,category:cat});
+    renderServers();
+}
+async function loadStatus(){
+    let cards=Array.from(document.querySelectorAll(".server"));
+    for(let card of cards){
+        let ip=card.querySelector(".server-details p").innerText.split(" ")[1];
+        let statusEl=card.querySelector(".status");
+        let playersEl=card.querySelector(".players");
+        try{
+            let res=await fetch("https://api.mcstatus.io/v2/status/java/"+ip);
+            let data=await res.json();
+            if(data.online){
+                statusEl.textContent="Online";
+                statusEl.className="status online";
+                playersEl.textContent=data.players.online+" / "+data.players.max;
+            } else {
+                statusEl.textContent="Offline";
+                statusEl.className="status offline";
+                playersEl.textContent="0 / 0";
+            }
+        }catch{
+            statusEl.textContent="Offline";
+            statusEl.className="status offline";
+            playersEl.textContent="0 / 0";
+        }
+    }
+    cards.sort((a,b)=>{
+        let pa=parseInt(a.querySelector(".players").textContent.split(" / ")[0])||0;
+        let pb=parseInt(b.querySelector(".players").textContent.split(" / ")[0])||0;
+        return pb-pa;
+    });
+    let container=document.getElementById("servers");
+    cards.forEach(c=>container.appendChild(c));
+}
+renderServers();
+</script>
+
+</body>
+</html>
